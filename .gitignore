@@ -1,0 +1,6 @@
+corpus.txt
+*.jsonl
+results/
+__pycache__/
+*.log
+*.cfg.json
