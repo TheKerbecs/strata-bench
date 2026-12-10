@@ -5,17 +5,17 @@ Starts a 1M-context, 1-slot server from the install JSON, runs bench.py against 
 Logs go next to OUT.jsonl.
 """
 import os, subprocess, sys
-from strata_common import start, stop, write_config
+from strata_common import Server, write_config
 
 name, install, out = sys.argv[1], sys.argv[2], sys.argv[3]
 opt = dict(zip(sys.argv[4::2], sys.argv[5::2]))
 port, d = int(opt.get("--port", 8191)), os.path.dirname(os.path.abspath(out))
 cfg = os.path.join(d, f"{name}-single.cfg.json")
 write_config(install, cfg, os.path.join(d, f"{name}-single.engine.log"), port, 1048576, ple=opt.get("--ple"))
-p, why = start(cfg, port, os.path.join(d, f"{name}-single.server.log"))
+srv = Server(cfg, port, os.path.join(d, f"{name}-single.server.log"), os.path.join(d, f"{name}-single.engine.log"))
 try:
-    if why: sys.exit(why)
+    if srv.why: sys.exit(srv.why)
     sys.exit(subprocess.call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "bench.py"),
                               name, f"http://127.0.0.1:{port}", out]))
 finally:
-    stop(p)
+    srv.stop()

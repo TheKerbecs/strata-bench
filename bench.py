@@ -11,7 +11,7 @@ name, url, out = sys.argv[1], sys.argv[2].rstrip("/"), sys.argv[3]
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEY = os.environ.get("BENCH_KEY", "")
 CORPUS = open(os.environ.get("BENCH_CORPUS", os.path.join(HERE, "corpus.txt")), encoding="utf-8").read()
-CPT = 3.73                    # chars per token of your corpus: check pn in the output and adjust
+CPT = 2.8                     # chars per token, the low end for English text: prompts come out at or under the target
 OUT = open(out, "a")
 
 

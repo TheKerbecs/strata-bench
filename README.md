@@ -17,8 +17,9 @@ Python 3.9+, standard library only.
 The long-context tests need a plain-text file of at least 800 KB. Any long English text works. Put it next to the
 scripts as `corpus.txt`, or point `BENCH_CORPUS` at it.
 
-`CPT` (characters per token) in the scripts is 3.73, measured on English Markdown docs. Check `pn` in the output: if the
-prompt token counts are far from 4000 / 32000 / 128000, set `CPT` to `characters / pn`.
+`CPT` (characters per token) in the scripts is 2.8, the low end for English text, so prompts never overshoot. Check
+`pn` in the output: if the prompt token counts are far below 4000 / 32000 / 128000, raise `CPT`. Measure on a cold
+request: a cached prefix shortens `pn`.
 
 ## Benchmark a server
 
@@ -53,11 +54,14 @@ It tries 1M, 768K, 512K, 384K, 256K, 192K and 128K per user (`--ctx` to change) 
 An attempt fails when:
 
 - the engine exits or logs a memory warning,
-- free RAM stays under 1.5 GiB while it starts (the machine is swapping),
+- available RAM drops under 8 GiB, or more than 1 GiB is swapped out, at any point (the server is killed at once),
 - it is not ready after 15 minutes,
 - a user does not find its code word in round B.
 
 Results go to `results/iq3-p3.json`.
+
+`--conv-cache MIB` sets Strata's RAM conversation cache for the test (0 turns it off). Strata sizes it from the RAM by
+default, about 13 GiB on a 64 GB PC, and that RAM is not available for the users' context.
 
 ## Example
 
@@ -70,6 +74,17 @@ RTX 4070 12 GB, 62 GB RAM, 1M context, Strata engine 0.1.77, one user:
 | GSM8K-200 | 197 | 196 |
 | Needles | 9/9 | 9/9 |
 | Image | pass | pass |
+
+Largest context per user that `conc_max.py` passed (conversation cache at Strata's default, about 13 GiB):
+
+| Users | UD-Q4_K_XL | GSQ-RCO IQ3_S |
+|---|---|---|
+| 2 | 384K | 512K |
+| 3 | 256K | 384K |
+| 4 | 192K | 256K |
+
+With `--conv-cache 0`, IQ3_S passes one step more (2 x 768K, 3 x 512K), but generation is 20-25 % slower: the larger
+K/V takes the RAM the engine would use to keep experts out of the SSD.
 
 ## Data
 
